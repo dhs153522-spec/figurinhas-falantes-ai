@@ -3,72 +3,66 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Figurinhas Falantes AI</title>
 <style>
 *{box-sizing:border-box}
-body{
- margin:0;background:#100b19;color:white;
- font-family:Arial,sans-serif;padding:20px;
-}
-header{text-align:center;padding:20px 0}
+body{margin:0;background:#100b19;color:white;font-family:Arial;padding:18px}
+header{text-align:center;padding:15px}
 h1{color:#c084fc}
-.card{
- background:#21152f;padding:20px;
- border-radius:18px;margin:15px 0;
-}
-button{
- background:#9333ea;color:white;border:0;
- padding:15px;border-radius:12px;
- width:100%;font-size:16px;margin-top:12px;
-}
-input,textarea,select{
- width:100%;padding:14px;margin-top:10px;
- border-radius:10px;border:1px solid #75449b;
- background:#160f20;color:white;font-size:16px;
-}
-img{max-width:100%;max-height:280px;
- border-radius:15px;display:none;margin:15px auto}
-small{color:#c4b5d6}
+.card{background:#21152f;padding:18px;border-radius:18px;margin:15px 0}
+button{background:#9333ea;color:white;border:0;padding:15px;border-radius:12px;width:100%;font-size:16px;margin-top:12px}
+input,textarea,select{width:100%;padding:13px;margin-top:10px;border-radius:10px;background:#160f20;color:white;border:1px solid #75449b;font-size:16px}
+img{max-width:100%;max-height:280px;display:none;margin:15px auto;border-radius:15px}
+p{color:#ddd}
 </style>
 </head>
 <body>
 <header>
 <h1>💜 Figurinhas Falantes AI</h1>
-<p>Seu estúdio de figurinhas!</p>
+<p>Seu estúdio de criação!</p>
 </header>
 
 <div class="card">
-<h3>📸 1. Escolha uma foto</h3>
+<h3>📸 Escolha uma foto</h3>
 <input type="file" id="foto" accept="image/*">
 <img id="preview">
+<button onclick="baixarFoto()">📥 Baixar foto</button>
 </div>
 
 <div class="card">
-<h3>💬 2. Escreva uma frase</h3>
-<textarea id="frase" rows="3"
-placeholder="Digite uma frase engraçada..."></textarea>
-
-<h3>🎙️ 3. Escolha a voz</h3>
+<h3>💬 Digite sua frase</h3>
+<textarea id="frase" rows="3" placeholder="Digite sua frase engraçada"></textarea>
+<h3>🎙️ Voz para ouvir</h3>
 <select id="voz">
-<option value="masculina">Masculina</option>
-<option value="feminina">Feminina</option>
+<option value="f">Feminina</option>
+<option value="m">Masculina</option>
 </select>
-
-<button onclick="falar()">🔊 Ouvir minha figurinha</button>
-<button onclick="parar()">⏹ Parar áudio</button>
+<button onclick="falar()">🔊 Ouvir frase</button>
+<button onclick="parar()">⏹ Parar</button>
 </div>
 
 <div class="card">
-<h3>🎨 4. Preparar figurinha</h3>
-<button onclick="baixar()">📥 Baixar imagem</button>
-<button onclick="compartilhar()">📲 Compartilhar no WhatsApp</button>
+<h3>🎤 Gravar áudio pelo microfone</h3>
+<p>Você pode gravar sua própria voz e salvar o áudio.</p>
+<button onclick="gravar()">🔴 Começar gravação</button>
+<button onclick="pararGravacao()">⏹ Finalizar gravação</button>
+<button onclick="baixarAudio()">📥 Baixar áudio gravado</button>
+<audio id="player" controls style="width:100%;margin-top:15px"></audio>
+</div>
+
+<div class="card">
+<h3>📲 Compartilhar</h3>
+<button onclick="compartilhar()">Enviar foto e áudio juntos</button>
 </div>
 
 <script>
 let imagem=null;
+let gravador=null;
+let partes=[];
+let audioBlob=null;
 
-document.getElementById('foto').onchange=function(e){
+document.getElementById('foto').onchange=e=>{
  const arquivo=e.target.files[0];
  if(!arquivo)return;
  imagem=new Image();
@@ -81,62 +75,86 @@ document.getElementById('foto').onchange=function(e){
 };
 
 function falar(){
- const frase=document.getElementById('frase').value;
- if(!frase.trim())return alert('Digite uma frase primeiro!');
- if(!('speechSynthesis' in window))
- return alert('Seu navegador não suporta voz.');
+ const frase=document.getElementById('frase').value.trim();
+ if(!frase)return alert('Digite uma frase!');
+ if(!window.speechSynthesis)return alert('Voz não disponível.');
  speechSynthesis.cancel();
  const msg=new SpeechSynthesisUtterance(frase);
  msg.lang='pt-BR';
- const vozes=speechSynthesis.getVoices();
+ const vozes=speechSynthesis.getVoices().filter(v=>v.lang.startsWith('pt'));
  const tipo=document.getElementById('voz').value;
- const pt=vozes.filter(v=>v.lang.startsWith('pt'));
- if(pt.length){
-  const escolhida=pt.find(v=>
-   tipo==='feminina'?
+ if(vozes.length){
+  const escolhida=vozes.find(v=>tipo==='f'?
    /female|maria|luciana/i.test(v.name):
-   /male|daniel|felipe/i.test(v.name)
-  );
-  msg.voice=escolhida||pt[0];
+   /male|daniel|felipe/i.test(v.name));
+  msg.voice=escolhida||vozes[0];
  }
  speechSynthesis.speak(msg);
 }
 
 function parar(){speechSynthesis.cancel();}
 
-function criarImagem(){
- if(!imagem)return alert('Escolha uma foto primeiro!');
- const canvas=document.createElement('canvas');
- canvas.width=512;canvas.height=512;
- const ctx=canvas.getContext('2d');
- ctx.fillStyle='#21152f';
- ctx.fillRect(0,0,512,512);
- const escala=Math.min(512/imagem.width,512/imagem.height);
- const w=imagem.width*escala;
- const h=imagem.height*escala;
+function baixarFoto(){
+ if(!imagem)return alert('Escolha uma foto!');
+ const c=document.createElement('canvas');
+ c.width=512;c.height=512;
+ const ctx=c.getContext('2d');
+ ctx.fillStyle='#21152f';ctx.fillRect(0,0,512,512);
+ const s=Math.min(512/imagem.width,512/imagem.height);
+ const w=imagem.width*s,h=imagem.height*s;
  ctx.drawImage(imagem,(512-w)/2,(512-h)/2,w,h);
- return canvas;
+ const a=document.createElement('a');
+ a.download='figurinha.png';
+ a.href=c.toDataURL('image/png');
+ a.click();
 }
 
-function baixar(){
- const canvas=criarImagem();
- if(!canvas)return;
- const link=document.createElement('a');
- link.download='minha-figurinha.png';
- link.href=canvas.toDataURL('image/png');
- link.click();
+async function gravar(){
+ try{
+  const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+  partes=[];
+  gravador=new MediaRecorder(stream);
+  gravador.ondataavailable=e=>{if(e.data.size)partes.push(e.data)};
+  gravador.onstop=()=>{
+   audioBlob=new Blob(partes,{type:gravador.mimeType});
+   document.getElementById('player').src=URL.createObjectURL(audioBlob);
+   stream.getTracks().forEach(t=>t.stop());
+  };
+  gravador.start();
+  alert('Gravando! Fale agora.');
+ }catch(e){alert('Permita o acesso ao microfone e tente novamente.');}
+}
+
+function pararGravacao(){
+ if(gravador&&gravador.state==='recording'){
+  gravador.stop();
+ }else alert('Nenhuma gravação em andamento.');
+}
+
+function baixarAudio(){
+ if(!audioBlob)return alert('Grave um áudio primeiro!');
+ const ext=audioBlob.type.includes('mp4')?'m4a':'webm';
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(audioBlob);
+ a.download='meu-audio.'+ext;
+ a.click();
 }
 
 async function compartilhar(){
- const canvas=criarImagem();
- if(!canvas)return;
- canvas.toBlob(async blob=>{
-  const arquivo=new File([blob],'figurinha.png',{type:'image/png'});
-  if(navigator.canShare&&navigator.canShare({files:[arquivo]})){
-   try{await navigator.share({files:[arquivo]});}
-   catch(e){}
-  }else alert('Baixe a imagem e compartilhe pelo WhatsApp.');
- });
+ const arquivos=[];
+ if(imagem){
+  const r=await fetch(imagem.src);
+  arquivos.push(new File([await r.blob()],'foto.png',{type:'image/png'}));
+ }
+ if(audioBlob){
+  const ext=audioBlob.type.includes('mp4')?'m4a':'webm';
+  arquivos.push(new File([audioBlob],'audio.'+ext,{type:audioBlob.type}));
+ }
+ if(!arquivos.length)return alert('Escolha uma foto ou grave um áudio.');
+ if(navigator.canShare&&navigator.canShare({files:arquivos})){
+  try{await navigator.share({files:arquivos,title:'Minha figurinha'});}
+  catch(e){}
+ }else alert('Baixe os arquivos e envie pelo WhatsApp.');
 }
 </script>
 </body>
