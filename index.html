@@ -1,0 +1,143 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Figurinhas Falantes AI</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#100b19;color:white;
+ font-family:Arial,sans-serif;padding:20px;
+}
+header{text-align:center;padding:20px 0}
+h1{color:#c084fc}
+.card{
+ background:#21152f;padding:20px;
+ border-radius:18px;margin:15px 0;
+}
+button{
+ background:#9333ea;color:white;border:0;
+ padding:15px;border-radius:12px;
+ width:100%;font-size:16px;margin-top:12px;
+}
+input,textarea,select{
+ width:100%;padding:14px;margin-top:10px;
+ border-radius:10px;border:1px solid #75449b;
+ background:#160f20;color:white;font-size:16px;
+}
+img{max-width:100%;max-height:280px;
+ border-radius:15px;display:none;margin:15px auto}
+small{color:#c4b5d6}
+</style>
+</head>
+<body>
+<header>
+<h1>💜 Figurinhas Falantes AI</h1>
+<p>Seu estúdio de figurinhas!</p>
+</header>
+
+<div class="card">
+<h3>📸 1. Escolha uma foto</h3>
+<input type="file" id="foto" accept="image/*">
+<img id="preview">
+</div>
+
+<div class="card">
+<h3>💬 2. Escreva uma frase</h3>
+<textarea id="frase" rows="3"
+placeholder="Digite uma frase engraçada..."></textarea>
+
+<h3>🎙️ 3. Escolha a voz</h3>
+<select id="voz">
+<option value="masculina">Masculina</option>
+<option value="feminina">Feminina</option>
+</select>
+
+<button onclick="falar()">🔊 Ouvir minha figurinha</button>
+<button onclick="parar()">⏹ Parar áudio</button>
+</div>
+
+<div class="card">
+<h3>🎨 4. Preparar figurinha</h3>
+<button onclick="baixar()">📥 Baixar imagem</button>
+<button onclick="compartilhar()">📲 Compartilhar no WhatsApp</button>
+</div>
+
+<script>
+let imagem=null;
+
+document.getElementById('foto').onchange=function(e){
+ const arquivo=e.target.files[0];
+ if(!arquivo)return;
+ imagem=new Image();
+ imagem.onload=()=>{
+  const p=document.getElementById('preview');
+  p.src=imagem.src;
+  p.style.display='block';
+ };
+ imagem.src=URL.createObjectURL(arquivo);
+};
+
+function falar(){
+ const frase=document.getElementById('frase').value;
+ if(!frase.trim())return alert('Digite uma frase primeiro!');
+ if(!('speechSynthesis' in window))
+ return alert('Seu navegador não suporta voz.');
+ speechSynthesis.cancel();
+ const msg=new SpeechSynthesisUtterance(frase);
+ msg.lang='pt-BR';
+ const vozes=speechSynthesis.getVoices();
+ const tipo=document.getElementById('voz').value;
+ const pt=vozes.filter(v=>v.lang.startsWith('pt'));
+ if(pt.length){
+  const escolhida=pt.find(v=>
+   tipo==='feminina'?
+   /female|maria|luciana/i.test(v.name):
+   /male|daniel|felipe/i.test(v.name)
+  );
+  msg.voice=escolhida||pt[0];
+ }
+ speechSynthesis.speak(msg);
+}
+
+function parar(){speechSynthesis.cancel();}
+
+function criarImagem(){
+ if(!imagem)return alert('Escolha uma foto primeiro!');
+ const canvas=document.createElement('canvas');
+ canvas.width=512;canvas.height=512;
+ const ctx=canvas.getContext('2d');
+ ctx.fillStyle='#21152f';
+ ctx.fillRect(0,0,512,512);
+ const escala=Math.min(512/imagem.width,512/imagem.height);
+ const w=imagem.width*escala;
+ const h=imagem.height*escala;
+ ctx.drawImage(imagem,(512-w)/2,(512-h)/2,w,h);
+ return canvas;
+}
+
+function baixar(){
+ const canvas=criarImagem();
+ if(!canvas)return;
+ const link=document.createElement('a');
+ link.download='minha-figurinha.png';
+ link.href=canvas.toDataURL('image/png');
+ link.click();
+}
+
+async function compartilhar(){
+ const canvas=criarImagem();
+ if(!canvas)return;
+ canvas.toBlob(async blob=>{
+  const arquivo=new File([blob],'figurinha.png',{type:'image/png'});
+  if(navigator.canShare&&navigator.canShare({files:[arquivo]})){
+   try{await navigator.share({files:[arquivo]});}
+   catch(e){}
+  }else alert('Baixe a imagem e compartilhe pelo WhatsApp.');
+ });
+}
+</script>
+</body>
+</html>
